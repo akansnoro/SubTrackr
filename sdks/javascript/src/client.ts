@@ -28,7 +28,7 @@ import {
   Webhook,
 } from './types';
 import { AuthManager } from './auth';
-import { ApiError, UnsupportedVersionError, VersionMismatchError } from './errors';
+import { apiErrorFromBody, UnsupportedVersionError, VersionMismatchError } from './errors';
 import {
   SDK_VERSION,
   CURRENT_API_VERSION,
@@ -113,11 +113,11 @@ export class SubTrackrClient {
     this._checkResponseVersion(response);
 
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({ message: response.statusText }));
-      throw new ApiError(
-        errorData.message || 'API request failed',
+      const errorData = await response.json().catch(() => ({}));
+      throw apiErrorFromBody(
+        errorData,
         response.status,
-        errorData.code
+        response.statusText || 'API request failed'
       );
     }
 

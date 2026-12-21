@@ -24,7 +24,7 @@ jest.mock(
 );
 
 import { DocumentationService } from '../services/documentationService';
-import { DeveloperPortalService } from '../services/developerPortalService';
+import { DeveloperLifecycleService } from '../services/developerPortalService';
 import openApiSpec from '../docs/openapi.json';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -156,11 +156,11 @@ describe('DocumentationService', () => {
 // DeveloperPortalService
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('DeveloperPortalService', () => {
-  let svc: DeveloperPortalService;
+describe('DeveloperLifecycleService', () => {
+  let svc: DeveloperLifecycleService;
 
   beforeEach(() => {
-    svc = new DeveloperPortalService();
+    svc = new DeveloperLifecycleService();
   });
 
   // ── Developer registration ─────────────────────────────────────────────────
@@ -216,8 +216,8 @@ describe('DeveloperPortalService', () => {
   describe('getApiKeys()', () => {
     it('lists keys for a developer', async () => {
       const dev = await svc.registerDeveloper('list-keys@example.com', 'Eve');
-      await svc.createApiKey(dev.id, 'Key A', 'test', []);
-      await svc.createApiKey(dev.id, 'Key B', 'test', []);
+      await svc.createApiKey(dev.id, 'Key A', 'test', ['subscriptions:read']);
+      await svc.createApiKey(dev.id, 'Key B', 'test', ['subscriptions:read']);
       const keys = await svc.getApiKeys(dev.id);
       expect(keys.length).toBeGreaterThanOrEqual(2);
     });
@@ -226,7 +226,7 @@ describe('DeveloperPortalService', () => {
   describe('revokeApiKey()', () => {
     it('revokes an existing API key', async () => {
       const dev = await svc.registerDeveloper('revoke@example.com', 'Frank');
-      const key = await svc.createApiKey(dev.id, 'Temp Key', 'test', []);
+      const key = await svc.createApiKey(dev.id, 'Temp Key', 'test', ['subscriptions:read']);
       const revoked = await svc.revokeApiKey(dev.id, key!.id);
       expect(revoked).toBe(true);
     });

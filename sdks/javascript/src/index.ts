@@ -5,15 +5,27 @@ export type {
   Subscription,
   Webhook,
   BillingInterval,
+  Interval,
   SubscriptionStatus,
 } from './types';
+export {
+  INTERVALS,
+  INTERVAL_SECONDS,
+  SUBSCRIPTION_STATUSES,
+  intervalSeconds,
+  isInterval,
+  isSubscriptionStatus,
+} from '../../../shared/types/contract';
 export {
   ApiError,
   AuthenticationError,
   SubTrackrError,
   UnsupportedVersionError,
   VersionMismatchError,
+  parseErrorBody,
+  apiErrorFromBody,
 } from './errors';
+export type { ParsedErrorBody } from './errors';
 export { TypedSubTrackrClient } from './typedClient';
 export type {
   TypedClientOptions,
@@ -26,6 +38,12 @@ export type {
 } from './typedClient';
 export { withRetry, RetryableError, isRetryableStatus, parseRetryAfterMs } from './retry';
 export type { RetryOptions, RetryResult } from './retry';
+
+// ── Circuit breaker & resilience (Issue #2216) ────────────────────────────────
+export { CircuitBreaker, CircuitOpenError } from './circuitBreaker';
+export type { CircuitBreakerOptions, CircuitState } from './circuitBreaker';
+export { withResilience, withResilienceAndBreaker } from './resilience';
+export type { ResilienceOptions, ResilienceResult } from './resilience';
 
 // ── Versioning & deprecation ─────────────────────────────────────────────────
 export {

@@ -22,6 +22,9 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from models import ChurnPredictionModel, RevenueForecastModel
+from model_registry import registry
+from forecast import build_dashboard_forecast
+from savings import suggest_savings
 from auth import EXEMPT_PATHS, TOKEN_HEADER, is_authorized, load_tokens
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -79,6 +82,9 @@ class StructuredLogger:
     def warning(self, message: str, **extra: Any) -> None:
         self._emit("warning", message, **extra)
 
+from routers import churn, recommendations, pricing, health
+from app.shared_workspace.router import router as shared_workspace_router
+from model_registry import ModelRegistry
     def error(self, message: str, **extra: Any) -> None:
         self._emit("error", message, **extra)
 
@@ -156,6 +162,11 @@ async def correlation_id_middleware(request: Request, call_next: Any) -> Respons
     return response
 
 
+app.include_router(health.router)
+app.include_router(churn.router, prefix="/v1/churn")
+app.include_router(recommendations.router, prefix="/v1/recommendations")
+app.include_router(pricing.router, prefix="/v1/pricing")
+app.include_router(shared_workspace_router)
 # ──────────────────────────────────────────────────────────────────────────────
 # Pydantic request/response models
 # ──────────────────────────────────────────────────────────────────────────────
@@ -190,6 +201,16 @@ class RevenueObservation(BaseModel):
 class ForecastRequest(BaseModel):
     observations: List[RevenueObservation] = Field(..., min_length=2)
     horizon: int = Field(3, ge=1, le=24, description="Number of periods to forecast")
+
+
+class SavingsAccount(BaseModel):
+    account_id: str
+    cohort: str = "default"
+    monthly_spend: float = Field(..., ge=0)
+
+
+class SavingsRequest(BaseModel):
+    accounts: List[SavingsAccount] = Field(..., min_length=1, max_length=500)
 
 
 class InterventionRequest(BaseModel):
@@ -274,11 +295,16 @@ async def forecast_revenue(req: ForecastRequest) -> Dict[str, Any]:
     logger.info("forecast_revenue", horizon=req.horizon, observations=len(req.observations))
     try:
         observations = [obs.model_dump() for obs in req.observations]
-        forecast = forecast_model.forecast(observations, req.horizon)
-        return forecast
+        return build_dashboard_forecast(observations, req.horizon)
     except Exception as e:
         logger.error("forecast_revenue_failed", error=str(e))
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/v1/savings/suggestions")
+async def savings_suggestions(req: SavingsRequest) -> Dict[str, Any]:
+    logger.info("savings_suggestions", accounts=len(req.accounts))
+    return {"suggestions": suggest_savings([account.model_dump() for account in req.accounts])}
 
 
 @app.post("/v1/models/retrain")
